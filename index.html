@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>كوستا POS 2027 — Costa Beach Cafe</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" onerror="window.__xlsxFailed=true"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="window.__sbFailed=true"></script>
+  <style>
+    :root {
+      --bg: #f6f1eb;
+      --card: #ffffff;
+      --brown: #4e342e;
+      --brown-dark: #36221d;
+      --caramel: #b45309;
+      --text: #2b1d18;
+      --muted: #7c6b63;
+      --border: #eadfd6;
+      --cash: #1d4ed8;
+      --wallet: #15803d;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+
+    /* Clean v6-like header */
+    header {
+      background: var(--brown);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: rgba(255,255,255,.14); display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; font-weight: 800; }
+    header small { display: block; font-size: .78rem; opacity: .9; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .hdr-btn {
+      background: rgba(255,255,255,.15);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: .85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Search */
+    .search-wrap { padding: 12px 14px 6px; }
+    .search-box {
+      background: #fff; border: 1px solid var(--border); border-radius: 14px;
+      padding: 6px 10px; display: flex; align-items: center; gap: 8px;
+    }
+    .search-box input {
+      border: none; outline: none; width: 100%; font-size: .95rem; background: transparent;
+    }
+    .clear-btn {
+      background: #f5efe9; border: none; border-radius: 9px; padding: 6px 12px;
+      font-weight: 700; color: var(--brown); cursor: pointer;
+    }
+
+    /* Pill category tabs (like v6 screenshot) */
+    .cats-pills {
+      display: flex; gap: 8px; padding: 8px 14px 12px; overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .cats-pills::-webkit-scrollbar { display: none; }
+    .pill-cat {
+      background: #fff; border: 1px solid var(--border); color: var(--text);
+      padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: .9rem;
+      white-space: nowrap; cursor: pointer;
+    }
+    .pill-cat.active { background: var(--brown-dark); color: #fff; border-color: var(--brown-dark); }
+
+    main { max-width: 1200px; margin: 0 auto; padding: 0 14px 16px; }
+    .grid-pos { display: grid; grid-template-columns: 1fr 350px; gap: 14px; align-items: start; }
+    @media (max-width: 920px) { .grid-pos { grid-template-columns: 1fr; } }
+
+    /* 2-column product cards on mobile like v6 */
+    .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (min-width: 760px) { .menu-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } }
+    .item-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 16px;
+      padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.04);
+    }
+    .item-cat { font-size: .78rem; color: var(--muted); text-align: left; }
+    .item-name { font-size: 1rem; font-weight: 800; color: var(--text); margin: 2px 0; }
+    .item-stock { font-size: .8rem; color: var(--muted); }
+    .item-bottom { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+    .add-btn {
+      background: var(--caramel); color: #fff; border: none; border-radius: 10px;
+      padding: 8px 12px; font-weight: 800; font-size: .85rem; cursor: pointer; white-space: nowrap;
+    }
+    .item-price { font-weight: 800; font-size: .95rem; color: var(--text); }
+
+    .card {
+      background: #fff; border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.04);
+    }
+    .hidden { display: none; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    input, select {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border);
+      border-radius: 10px; background: #fff; font-size: .92rem;
+    }
+    label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 4px; }
+    .btn { border: none; border-radius: 10px; padding: 9px 13px; font-weight: 700; cursor: pointer; font-size: .88rem; }
+    .btn-primary { background: var(--brown); color: #fff; }
+    .btn-green { background: var(--wallet); color: #fff; }
+    .btn-blue { background: var(--cash); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: #faf6f2; border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+    .kpi small { color: var(--muted); display: block; }
+    .kpi strong { font-size: 1.1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: right; }
+    th { background: #f6efe9; color: var(--brown); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+
+    /* Bottom nav with icons & cart badge like v6 */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(6, 1fr);
+      z-index: 30; box-shadow: 0 -2px 10px rgba(0,0,0,.06);
+    }
+    .nav-btn {
+      border: none; background: transparent; padding: 8px 2px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      color: var(--muted); font-size: .72rem; font-weight: 700; position: relative;
+    }
+    .nav-btn.active { color: var(--brown); background: #f7f0ea; border-radius: 10px; }
+    .nav-ico { font-size: 1.15rem; line-height: 1; }
+    .cart-badge {
+      position: absolute; top: 3px; right: calc(50% - 18px);
+      background: var(--caramel); color: #fff; border-radius: 999px;
+      padding: 1px 6px; font-size: .68rem; font-weight: 800;
+    }
+    @media print {
+      header, .search-wrap, .cats-pills, .bottom-nav, .no-print { display: none !important; }
+      body { background: #fff; padding-bottom: 0; }
+    }
+  
+    .inv-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
+    .inv-card {
+      border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
+      background: #fffdfb; box-shadow: 0 1px 4px rgba(0,0,0,.04);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .inv-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px dashed var(--border); padding-bottom: 6px; }
+    .inv-num { font-weight: 900; color: var(--brown); font-size: 1rem; }
+    .inv-meta { font-size: .78rem; color: var(--muted); }
+    .inv-items { font-size: .88rem; line-height: 1.6; }
+    .inv-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
+    .inv-total { font-weight: 900; color: var(--wallet); font-size: 1rem; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.48); z-index: 60;
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-box {
+      background: #fff; border-radius: 16px; max-width: 440px; width: 100%;
+      padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.22); max-height: 90vh; overflow-y: auto;
+    }
+
+  
+    .toast-box {
+      position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%) translateY(12px);
+      background: #2b1d18 !important; color: #ffffff !important; padding: 10px 18px; border-radius: 12px;
+      font-size: .9rem; font-weight: 700; z-index: 2147483647 !important;
+      box-shadow: 0 8px 24px rgba(0,0,0,.35); max-width: 90vw; min-width: 180px; text-align: center;
+      opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast-box.show { opacity: 1 !important; transform: translateX(-50%) translateY(0); }
+    
+  .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="toastBox" class="toast-box" role="status" aria-live="polite"></div>
+
+  <div id="fatalErrorBox" class="hidden" style="position:fixed;inset:12px;z-index:9999;background:#fff;border:2px solid #b91c1c;border-radius:14px;padding:16px;overflow:auto;box-shadow:0 12px 32px rgba(0,0,0,.3);">
+    <h3 style="margin:0 0 8px;color:#b91c1c;">تنبيه: حدث خطأ أثناء تشغيل الصفحة</h3>
+    <pre id="fatalErrorText" style="white-space:pre-wrap;direction:ltr;text-align:left;background:#fef2f2;padding:10px;border-radius:8px;font-size:.82rem;"></pre>
+    <div class="row" style="margin-top:10px;">
+      <button class="btn btn-primary" onclick="location.reload()">إعادة تحميل</button>
+      <button class="btn btn-danger" onclick="localStorage.removeItem(STORAGE_KEY);location.reload();">مسح التخزين المحلي وإعادة التشغيل</button>
+    </div>
+  </div>
+  <script>
+    window.addEventListener("error", function(ev) {
+      const box = document.getElementById("fatalErrorBox");
+      const txt = document.getElementById("fatalErrorText");
+      if (box && txt) {
+        box.classList.remove("hidden");
+        txt.textContent = (ev.message || "Error") + "\n" + (ev.filename || "") + ":" + (ev.lineno || "");
+      }
+    });
+  </script>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">☕</div>
+      <div>
+        <h1>كوستا POS 2027</h1>
+        <small id="headerMeta">وردية واحدة يومية • اورلاندو 1 • دورة #1</small>
+      </div>
+    </div>
+    <div class="header-actions no-print">
+      <button class="hdr-btn" onclick="openTab('closing')">🔒 التقفيل والمصاريف</button>
+      <button class="hdr-btn" onclick="window.print()" title="طباعة">🖨️</button>
+    </div>
+  </header>
+
+  <div id="posFilterBars">
+    <div class="search-wrap no-print">
+      <div class="search-box">
+        <input id="searchInput" placeholder="ابحث عن صنف (فطير، كريب، بيتزا، باستا، وافل...)" oninput="renderMenu()" />
+        <button class="clear-btn" onclick="document.getElementById('searchInput').value='';renderMenu();">مسح</button>
+      </div>
+    </div>
+
+    <div class="cats-pills no-print" id="catsBar"></div>
+  </div>
+
+  <main>
+    <section id="tab-pos" class="grid-pos">
+      <div class="menu-grid" id="menuGrid"></div>
+
+      <div class="card" id="cartCard">
+        <div class="row-between" style="margin-bottom:8px;">
+          <h3 style="margin:0;">الطلب الحالي</h3>
+          <button class="btn btn-ghost" onclick="clearCart()">تفريغ</button>
+        </div>
+        <div id="cartList" style="min-height:90px;"></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;" />
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div>
+            <label>طريقة الدفع</label>
+            <select id="paymentMethod">
+              <option value="cash">كاش (الدرج)</option>
+              <option value="wallet">محفظة إلكترونية (مستقل)</option>
+            </select>
+          </div>
+          <div>
+            <label>خصم (ج.م)</label>
+            <input id="discountInput" type="number" min="0" value="0" oninput="renderCart()" />
+          </div>
+        </div>
+        <div class="row-between" style="font-size:1.08rem;font-weight:800;margin-bottom:10px;">
+          <span>الإجمالي المطلوب</span>
+          <span id="cartTotal">0.00 ج.م</span>
+        </div>
+        <button class="btn btn-green" style="width:100%;" onclick="checkoutInvoice()">حفظ وطباعة الفاتورة</button>
+      </div>
+    </section>
+
+    <section id="tab-invoices" class="card hidden">
+      <div class="row-between" style="margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h3 style="margin:0;">المبيعات والفواتير (كل فاتورة منفصلة)</h3>
+          <small id="invoicesSummary" style="color:var(--muted);"></small>
+        </div>
+        <div class="row">
+          <input id="invoiceSearch" type="search" autocapitalize="off" autocorrect="off" placeholder="رقم فاتورة (1 أو INV-0001) أو صنف..." oninput="renderInvoices()" style="width:220px;" />
+          <input id="invoiceDateFilter" type="date" onchange="renderInvoices()" style="width:auto;" />
+          <button class="btn btn-ghost" onclick="document.getElementById('invoiceDateFilter').value='';document.getElementById('invoiceSearch').value='';renderInvoices();">الكل</button>
+        </div>
+      </div>
+      <div id="invoicesCards" class="inv-list"></div>
+    </section>
+
+    <div id="invoiceModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeInvoiceModal()">
+      <div class="modal-box" id="invoiceModalContent"></div>
+    </div>
+
+    <section id="tab-closing" class="hidden">
+      <div class="card" style="margin-bottom:12px;">
+        <div class="row-between" style="margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0;">التقفيل والمصاريف (الخصم من الكاش فقط)</h3>
+            <small style="color:var(--muted);">المصاريف ومرتبات العمال تُخصم من الكاش فقط؛ المحفظة مستقلة.</small>
+          </div>
+          <div class="row no-print">
+            <input id="businessDate" type="date" onchange="renderClosing()" style="width:auto;" />
+            <button class="btn btn-primary" onclick="saveDailyClosing()">حفظ التقفيل</button>
+            <button class="btn btn-green" onclick="exportExcel()">تصدير إكسيل</button>
+          </div>
+        </div>
+        <div class="kpis" id="closingKpis"></div>
+      </div>
+
+      <div class="grid-pos" style="margin-bottom:12px;">
+        <div class="card">
+          <h4 style="margin-top:0;">مصاريف الشغل (غير المرتبات والسلف — خصم من الكاش)</h4>
+          <div class="form-grid">
+            <div><label>بيان مصروف الشغل</label><input id="expTitle" placeholder="مثال: كهرباء، خامات، صيانة..." /></div>
+            <div><label>المبلغ (ج.م)</label><input id="expAmount" type="number" min="0" step="0.5" /></div>
+          </div>
+          <button class="btn btn-danger" style="margin-top:10px;" onclick="addExpenseOrSalary('expense')">تسجيل مصروف</button>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0;">مرتب / سلفة عامل (من الكاش)</h4>
+          <div class="form-grid">
+            <div><label>العامل</label><select id="salWorkerSelect"></select></div>
+            <div><label>المبلغ (ج.م)</label><input id="salAmount" type="number" min="0" step="0.5" /></div>
+            <div><label>ملاحظة</label><input id="salNotes" /></div>
+          </div>
+          <div class="row" style="margin-top:10px;"><button class="btn btn-blue" onclick="addExpenseOrSalary('salary')">تسجيل مرتب / سلفة</button><button class="btn btn-ghost" onclick="openTab('workers')">إدارة العمال</button></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:12px;">
+        <h4 style="margin-top:0;">تفاصيل المصاريف والمرتبات</h4>
+        <div style="overflow-x:auto;"><table><thead><tr><th>النوع</th><th>البيان</th><th>بدء العمل</th><th>أيام العمل</th><th>المبلغ</th><th>حذف</th></tr></thead><tbody id="expBody"></tbody></table></div>
+      </div>
+
+      <div class="card">
+        <h4 style="margin-top:0;">الأرشيف التراكمي</h4>
+        <div style="overflow-x:auto;"><table><thead><tr><th>التاريخ</th><th>كاش</th><th>محفظة</th><th>الإجمالي</th><th>مصاريف</th><th>مرتبات</th><th>صافي الدرج</th><th>صافي الربح</th></tr></thead><tbody id="closingsBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="tab-workers" class="card hidden">
+      <div class="row-between" style="margin-bottom:10px;">
+        <h3 style="margin:0;">العمال وأيام العمل</h3>
+        <span id="workerMsg" style="font-size:.86rem;font-weight:700;"></span>
+      </div>
+      <div class="form-grid" style="margin-bottom:10px;">
+        <div><label>الاسم</label><input id="wName" placeholder="مثال: أحمد محمود" /></div>
+        <div><label>الوظيفة</label><input id="wRole" placeholder="مثال: كاشير / باريستا" /></div>
+        <div><label>تاريخ بدء العمل</label><input id="wStart" type="date" /></div>
+        <div><label>اليومية</label><input id="wRate" type="number" min="0" value="0" /></div>
+      </div>
+      <button class="btn btn-primary" onclick="addWorker()">إضافة عامل</button>
+      <div style="overflow-x:auto;margin-top:12px;"><table><thead><tr><th>الاسم</th><th>الوظيفة</th><th>بدء العمل</th><th>أيام العمل</th><th>غياب</th><th>المسحوبات</th><th>إجراء</th></tr></thead><tbody id="workersBody"></tbody></table></div>
+    </section>
+
+    <section id="tab-items" class="card hidden">
+      <div class="row-between" style="margin-bottom:10px;">
+        <h3 style="margin:0;">الأصناف والمخزون (تعديل مباشر)</h3>
+        <button class="btn btn-ghost" onclick="if(confirm('إعادة كل المخزون إلى 50؟')){state.stockMap={};getAllItems().forEach(x=>state.stockMap[x.id]=50);saveState();renderMenu();renderItemsTable();}">ضبط الكل 50</button>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;background:#faf6f2;padding:10px;border-radius:12px;border:1px solid var(--border);">
+        <div><label>اسم صنف جديد</label><input id="newItemName" placeholder="مثال: قهوة فرنساوي" /></div>
+        <div><label>القسم</label><input id="newItemCat" value="مشروبات" /></div>
+        <div><label>السعر (ج.م)</label><input id="newItemPrice" type="number" min="1" /></div>
+        <div><label>الكمية بالمخزن</label><input id="newItemStock" type="number" min="0" value="50" /></div>
+        <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" style="width:100%;" onclick="addCustomItem()">+ إضافة صنف</button></div>
+      </div>
+      <div style="overflow-x:auto;"><table><thead><tr><th>القسم</th><th>الصنف</th><th>السعر</th><th>المتاح / تعديل</th></tr></thead><tbody id="itemsBody"></tbody></table></div>
+    </section>
+
+    <section id="tab-settings" class="card hidden">
+      <h3 style="margin-top:0;">الإعدادات والمزامنة</h3>
+      <div class="row" style="margin-bottom:10px;">
+        <span id="syncStatusText" style="font-weight:700;">الوضع: محلي فقط</span>
+        <span id="outboxText" style="color:var(--muted);">معلق: 0</span>
+        <span id="nextInvText" style="color:var(--muted);">التالي: INV-0001</span>
+      </div>
+      <div class="form-grid" style="margin-bottom:10px;">
+        <div><label>Supabase URL</label><input id="sbUrl" /></div>
+        <div><label>Supabase Anon Key</label><input id="sbKey" /></div>
+      </div>
+      <div class="row" style="margin-bottom:16px;">
+        <button class="btn btn-primary" onclick="saveSupabaseConfig()">حفظ واختبار الاتصال</button>
+        <button class="btn btn-blue" onclick="syncAll()">مزامنة الآن</button>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+      <h3 style="color:var(--danger);margin-top:0;">تصفير كامل</h3>
+      <label class="row" style="gap:6px;margin-bottom:10px;cursor:pointer;">
+        <input id="keepWorkersOnReset" type="checkbox" checked style="width:auto;" />
+        <span>الاحتفاظ بملفات العمال بعد التصفير</span>
+      </label>
+      <button class="btn btn-danger" onclick="factoryReset()">تصفير كامل والبدء من INV-0001</button>
+    </section>
+  </main>
+
+  <nav class="bottom-nav no-print">
+    <button class="nav-btn active" data-tab="pos" onclick="openTab('pos')"><span class="nav-ico">🍽️</span><span>المنيو</span></button>
+    <button class="nav-btn" data-tab="cart" onclick="focusCart()"><span class="nav-ico">🛒</span><span class="cart-badge" id="cartBadge">0</span><span>الطلب</span></button>
+    <button class="nav-btn" data-tab="invoices" onclick="openTab('invoices')"><span class="nav-ico">🧾</span><span>المبيعات</span></button>
+    <button class="nav-btn" data-tab="items" onclick="openTab('items')"><span class="nav-ico">📦</span><span>الأصناف</span></button>
+    <button class="nav-btn" data-tab="closing" onclick="openTab('closing')"><span class="nav-ico">💼</span><span>التقفيل</span></button>
+    <button class="nav-btn" data-tab="settings" onclick="openTab('settings')"><span class="nav-ico">⚙️</span><span>الإعدادات</span></button>
+  </nav>
+
+  <script>
+    const MENU = [
+      {
+            "id": "f1",
+            "cat": "فطير",
+            "name": "فطيرة فراخ",
+            "price": 250,
+            "stock": 50
+      },
+      {
+            "id": "f2",
+            "cat": "فطير",
+            "name": "فطيرة مكس جبن",
+            "price": 220,
+            "stock": 50
+      },
+      {
+            "id": "f3",
+            "cat": "فطير",
+            "name": "فطيرة مكس لحوم",
+            "price": 250,
+            "stock": 50
+      },
+      {
+            "id": "f4",
+            "cat": "فطير",
+            "name": "فطيرة بسطرمة",
+            "price": 250,
+            "stock": 50
+      },
+      {
+            "id": "f5",
+            "cat": "فطير",
+            "name": "فطيرة سجق",
+            "price": 240,
+            "stock": 50
+      },
+      {
+            "id": "f6",
+            "cat": "فطير",
+            "name": "فطيرة حلو",
+            "price": 150,
+            "stock": 50
+      },
+      {
+            "id": "c1",
+            "cat": "كريب",
+            "name": "كريب برجر",
+            "price": 125,
+            "stock": 50
+      },
+      {
+            "id": "c2",
+            "cat": "كريب",
+            "name": "كريب استربس",
+            "price": 150,
+            "stock": 50
+      },
+      {
+            "id": "c3",
+            "cat": "كريب",
+            "name": "كريب هوت دوج",
+            "price": 150,
+            "stock": 50
+      },
+      {
+            "id": "c4",
+            "cat": "كريب",
+            "name": "كريب مكس جبن",
+            "price": 110,
+            "stock": 50
+      },
+      {
+            "id": "c5",
+            "cat": "كريب",
+            "name": "كريب شيش طاووق",
+            "price": 150,
+            "stock": 50
+      },
+      {
+            "id": "c6",
+            "cat": "كريب",
+            "name": "كريب كرسبي",
+            "price": 140,
+            "stock": 50
+      },
+      {
+            "id": "c7",
+            "cat": "كريب",
+            "name": "كريب نوتلا",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "c8",
+            "cat": "كريب",
+            "name": "كريب سوبر كرانشي",
+            "price": 140,
+            "stock": 50
+      },
+      {
+            "id": "c9",
+            "cat": "كريب",
+            "name": "كريب بطاطس",
+            "price": 100,
+            "stock": 50
+      },
+      {
+            "id": "c10",
+            "cat": "كريب",
+            "name": "مكسيكانو لحمة",
+            "price": 150,
+            "stock": 50
+      },
+      {
+            "id": "c11",
+            "cat": "كريب",
+            "name": "كريب مكسيكانو فراخ",
+            "price": 150,
+            "stock": 50
+      },
+      {
+            "id": "c12",
+            "cat": "كريب",
+            "name": "كريب فاهيتا فراخ",
+            "price": 150,
+            "stock": 50
+      },
+      {
+            "id": "c13",
+            "cat": "كريب",
+            "name": "كريب شاورما فراخ",
+            "price": 150,
+            "stock": 50
+      },
+      {
+            "id": "w1",
+            "cat": "وافل وأيس كريم",
+            "name": "وافل نوتلا",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "w2",
+            "cat": "وافل وأيس كريم",
+            "name": "وافل نوتلا بالايس كريم",
+            "price": 120,
+            "stock": 50
+      },
+      {
+            "id": "w3",
+            "cat": "وافل وأيس كريم",
+            "name": "وافل لوتس",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "w4",
+            "cat": "وافل وأيس كريم",
+            "name": "وافل وايت شوكليت",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "w5",
+            "cat": "وافل وأيس كريم",
+            "name": "وافل كراميل",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "w6",
+            "cat": "وافل وأيس كريم",
+            "name": "وافل اوريو",
+            "price": 90,
+            "stock": 50
+      },
+      {
+            "id": "w7",
+            "cat": "وافل وأيس كريم",
+            "name": "وافل بستاشيو",
+            "price": 100,
+            "stock": 50
+      },
+      {
+            "id": "w8",
+            "cat": "وافل وأيس كريم",
+            "name": "1 بولة مانجو",
+            "price": 40,
+            "stock": 50
+      },
+      {
+            "id": "w9",
+            "cat": "وافل وأيس كريم",
+            "name": "1 بولة فراولة",
+            "price": 40,
+            "stock": 50
+      },
+      {
+            "id": "w10",
+            "cat": "وافل وأيس كريم",
+            "name": "ميجا",
+            "price": 35,
+            "stock": 50
+      },
+      {
+            "id": "w11",
+            "cat": "وافل وأيس كريم",
+            "name": "اوريو",
+            "price": 45,
+            "stock": 50
+      },
+      {
+            "id": "w12",
+            "cat": "وافل وأيس كريم",
+            "name": "كيت كات",
+            "price": 45,
+            "stock": 50
+      },
+      {
+            "id": "w13",
+            "cat": "وافل وأيس كريم",
+            "name": "كينوكوتو",
+            "price": 25,
+            "stock": 50
+      },
+      {
+            "id": "w14",
+            "cat": "وافل وأيس كريم",
+            "name": "اسكوزاب",
+            "price": 35,
+            "stock": 50
+      },
+      {
+            "id": "w15",
+            "cat": "وافل وأيس كريم",
+            "name": "1 بولة فانيليا",
+            "price": 40,
+            "stock": 50
+      },
+      {
+            "id": "w16",
+            "cat": "وافل وأيس كريم",
+            "name": "1 بولة شوكولاتة",
+            "price": 40,
+            "stock": 50
+      },
+      {
+            "id": "p1m",
+            "cat": "بيتزا",
+            "name": "مرجريتا (M)",
+            "price": 165,
+            "stock": 50
+      },
+      {
+            "id": "p1l",
+            "cat": "بيتزا",
+            "name": "مرجريتا (L)",
+            "price": 180,
+            "stock": 50
+      },
+      {
+            "id": "p2m",
+            "cat": "بيتزا",
+            "name": "خضار (M)",
+            "price": 170,
+            "stock": 50
+      },
+      {
+            "id": "p2l",
+            "cat": "بيتزا",
+            "name": "خضار (L)",
+            "price": 185,
+            "stock": 50
+      },
+      {
+            "id": "p3m",
+            "cat": "بيتزا",
+            "name": "مكس جبن (M)",
+            "price": 180,
+            "stock": 50
+      },
+      {
+            "id": "p3l",
+            "cat": "بيتزا",
+            "name": "مكس جبن (L)",
+            "price": 200,
+            "stock": 50
+      },
+      {
+            "id": "p4m",
+            "cat": "بيتزا",
+            "name": "فراخ باربكيو (M)",
+            "price": 185,
+            "stock": 50
+      },
+      {
+            "id": "p4l",
+            "cat": "بيتزا",
+            "name": "فراخ باربكيو (L)",
+            "price": 200,
+            "stock": 50
+      },
+      {
+            "id": "p5m",
+            "cat": "بيتزا",
+            "name": "فراخ (M)",
+            "price": 185,
+            "stock": 50
+      },
+      {
+            "id": "p5l",
+            "cat": "بيتزا",
+            "name": "فراخ (L)",
+            "price": 200,
+            "stock": 50
+      },
+      {
+            "id": "p6m",
+            "cat": "بيتزا",
+            "name": "سي فود (M)",
+            "price": 270,
+            "stock": 50
+      },
+      {
+            "id": "p6l",
+            "cat": "بيتزا",
+            "name": "سي فود (L)",
+            "price": 300,
+            "stock": 50
+      },
+      {
+            "id": "p7m",
+            "cat": "بيتزا",
+            "name": "سوسيس (M)",
+            "price": 180,
+            "stock": 50
+      },
+      {
+            "id": "p7l",
+            "cat": "بيتزا",
+            "name": "سوسيس (L)",
+            "price": 195,
+            "stock": 50
+      },
+      {
+            "id": "p8m",
+            "cat": "بيتزا",
+            "name": "سوبر سوبريم (M)",
+            "price": 185,
+            "stock": 50
+      },
+      {
+            "id": "p8l",
+            "cat": "بيتزا",
+            "name": "سوبر سوبريم (L)",
+            "price": 200,
+            "stock": 50
+      },
+      {
+            "id": "p9m",
+            "cat": "بيتزا",
+            "name": "سلامي (M)",
+            "price": 185,
+            "stock": 50
+      },
+      {
+            "id": "p9l",
+            "cat": "بيتزا",
+            "name": "سلامي (L)",
+            "price": 200,
+            "stock": 50
+      },
+      {
+            "id": "p10m",
+            "cat": "بيتزا",
+            "name": "سجق (M)",
+            "price": 180,
+            "stock": 50
+      },
+      {
+            "id": "p10l",
+            "cat": "بيتزا",
+            "name": "سجق (L)",
+            "price": 200,
+            "stock": 50
+      },
+      {
+            "id": "p11m",
+            "cat": "بيتزا",
+            "name": "مشروم (M)",
+            "price": 180,
+            "stock": 50
+      },
+      {
+            "id": "p11l",
+            "cat": "بيتزا",
+            "name": "مشروم (L)",
+            "price": 200,
+            "stock": 50
+      },
+      {
+            "id": "p12m",
+            "cat": "بيتزا",
+            "name": "تونة (M)",
+            "price": 205,
+            "stock": 50
+      },
+      {
+            "id": "p12l",
+            "cat": "بيتزا",
+            "name": "تونة (L)",
+            "price": 230,
+            "stock": 50
+      },
+      {
+            "id": "p13m",
+            "cat": "بيتزا",
+            "name": "تشيكن رانش (M)",
+            "price": 185,
+            "stock": 50
+      },
+      {
+            "id": "p13l",
+            "cat": "بيتزا",
+            "name": "تشيكن رانش (L)",
+            "price": 200,
+            "stock": 50
+      },
+      {
+            "id": "p14m",
+            "cat": "بيتزا",
+            "name": "بسطرمة (M)",
+            "price": 185,
+            "stock": 50
+      },
+      {
+            "id": "p14l",
+            "cat": "بيتزا",
+            "name": "بسطرمة (L)",
+            "price": 200,
+            "stock": 50
+      },
+      {
+            "id": "p15m",
+            "cat": "بيتزا",
+            "name": "4 سيزون (M)",
+            "price": 195,
+            "stock": 50
+      },
+      {
+            "id": "p15l",
+            "cat": "بيتزا",
+            "name": "4 سيزون (L)",
+            "price": 220,
+            "stock": 50
+      },
+      {
+            "id": "pa1",
+            "cat": "باستا",
+            "name": "بنا ارابياتا",
+            "price": 90,
+            "stock": 50
+      },
+      {
+            "id": "pa2",
+            "cat": "باستا",
+            "name": "بنا بولونيز",
+            "price": 145,
+            "stock": 50
+      },
+      {
+            "id": "pa3",
+            "cat": "باستا",
+            "name": "بنا وايت صوص",
+            "price": 120,
+            "stock": 50
+      },
+      {
+            "id": "pa4",
+            "cat": "باستا",
+            "name": "بنا الفريدو",
+            "price": 170,
+            "stock": 50
+      },
+      {
+            "id": "pa5",
+            "cat": "باستا",
+            "name": "بنا نجرسكو",
+            "price": 170,
+            "stock": 50
+      },
+      {
+            "id": "pa6",
+            "cat": "باستا",
+            "name": "مكرونة بشاميل",
+            "price": 170,
+            "stock": 50
+      },
+      {
+            "id": "pa7",
+            "cat": "باستا",
+            "name": "بنا ميكس سي فود",
+            "price": 250,
+            "stock": 50
+      },
+      {
+            "id": "ap1",
+            "cat": "مقبلات",
+            "name": "بطاطس جبنة",
+            "price": 100,
+            "stock": 50
+      },
+      {
+            "id": "ap2",
+            "cat": "مقبلات",
+            "name": "بطاطس سادة",
+            "price": 75,
+            "stock": 50
+      },
+      {
+            "id": "ap3",
+            "cat": "مقبلات",
+            "name": "تسالي",
+            "price": 35,
+            "stock": 50
+      },
+      {
+            "id": "ap4",
+            "cat": "مقبلات",
+            "name": "فشار",
+            "price": 40,
+            "stock": 50
+      },
+      {
+            "id": "ap5",
+            "cat": "مقبلات",
+            "name": "شيبسي",
+            "price": 15,
+            "stock": 50
+      },
+      {
+            "id": "ap6",
+            "cat": "مقبلات",
+            "name": "اندومي",
+            "price": 35,
+            "stock": 50
+      },
+      {
+            "id": "ap7",
+            "cat": "مقبلات",
+            "name": "إضافة جبنة / لحوم / حشو أطراف",
+            "price": 40,
+            "stock": 50
+      },
+      {
+            "id": "h1",
+            "cat": "مشروبات ساخنة",
+            "name": "شاي",
+            "price": 25,
+            "stock": 50
+      },
+      {
+            "id": "h2",
+            "cat": "مشروبات ساخنة",
+            "name": "شاي أخضر",
+            "price": 25,
+            "stock": 50
+      },
+      {
+            "id": "h3",
+            "cat": "مشروبات ساخنة",
+            "name": "شاي بحليب",
+            "price": 50,
+            "stock": 50
+      },
+      {
+            "id": "h4",
+            "cat": "مشروبات ساخنة",
+            "name": "قهوة تركي",
+            "price": 40,
+            "stock": 50
+      },
+      {
+            "id": "h5",
+            "cat": "مشروبات ساخنة",
+            "name": "قهوة دبل",
+            "price": 50,
+            "stock": 50
+      },
+      {
+            "id": "h6",
+            "cat": "مشروبات ساخنة",
+            "name": "قهوة فرنساوي",
+            "price": 60,
+            "stock": 50
+      },
+      {
+            "id": "h7",
+            "cat": "مشروبات ساخنة",
+            "name": "نسكافية بلاك",
+            "price": 40,
+            "stock": 50
+      },
+      {
+            "id": "h8",
+            "cat": "مشروبات ساخنة",
+            "name": "نسكافية باللبن",
+            "price": 60,
+            "stock": 50
+      },
+      {
+            "id": "h9",
+            "cat": "مشروبات ساخنة",
+            "name": "كابتشينو",
+            "price": 60,
+            "stock": 50
+      },
+      {
+            "id": "h10",
+            "cat": "مشروبات ساخنة",
+            "name": "هوت شوكليت",
+            "price": 65,
+            "stock": 50
+      },
+      {
+            "id": "h11",
+            "cat": "مشروبات ساخنة",
+            "name": "اسبرسو سنجل",
+            "price": 45,
+            "stock": 50
+      },
+      {
+            "id": "h12",
+            "cat": "مشروبات ساخنة",
+            "name": "اسبرسو دبل",
+            "price": 65,
+            "stock": 50
+      },
+      {
+            "id": "h13",
+            "cat": "مشروبات ساخنة",
+            "name": "يانسون",
+            "price": 25,
+            "stock": 50
+      },
+      {
+            "id": "h14",
+            "cat": "مشروبات ساخنة",
+            "name": "كركدية",
+            "price": 25,
+            "stock": 50
+      },
+      {
+            "id": "h15",
+            "cat": "مشروبات ساخنة",
+            "name": "نعناع",
+            "price": 25,
+            "stock": 50
+      },
+      {
+            "id": "h16",
+            "cat": "مشروبات ساخنة",
+            "name": "قرفة باللبن",
+            "price": 50,
+            "stock": 50
+      },
+      {
+            "id": "h17",
+            "cat": "مشروبات ساخنة",
+            "name": "قرفة بالزنجبيل",
+            "price": 45,
+            "stock": 50
+      },
+      {
+            "id": "h18",
+            "cat": "مشروبات ساخنة",
+            "name": "موكا",
+            "price": 60,
+            "stock": 50
+      },
+      {
+            "id": "h19",
+            "cat": "مشروبات ساخنة",
+            "name": "ميكاتو",
+            "price": 60,
+            "stock": 50
+      },
+      {
+            "id": "j1",
+            "cat": "عصائر",
+            "name": "ليمون",
+            "price": 60,
+            "stock": 50
+      },
+      {
+            "id": "j2",
+            "cat": "عصائر",
+            "name": "ليمون نعناع",
+            "price": 60,
+            "stock": 50
+      },
+      {
+            "id": "j3",
+            "cat": "عصائر",
+            "name": "مانجو - موز باللبن",
+            "price": 70,
+            "stock": 50
+      },
+      {
+            "id": "j4",
+            "cat": "عصائر",
+            "name": "جوافة - فراولة - بطيخ",
+            "price": 70,
+            "stock": 50
+      },
+      {
+            "id": "j5",
+            "cat": "عصائر",
+            "name": "برتقال - كيوي",
+            "price": 70,
+            "stock": 50
+      },
+      {
+            "id": "ms1",
+            "cat": "ميلك شيك",
+            "name": "ميلك شيك فانيلا",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "ms2",
+            "cat": "ميلك شيك",
+            "name": "ميلك شيك شوكولاتة",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "ms3",
+            "cat": "ميلك شيك",
+            "name": "ميلك شيك مانجو",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "ms4",
+            "cat": "ميلك شيك",
+            "name": "ميلك شيك أوريو",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "ms5",
+            "cat": "ميلك شيك",
+            "name": "ميلك شيك كيت كات",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "ms6",
+            "cat": "ميلك شيك",
+            "name": "ميلك شيك كراميل",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "ms7",
+            "cat": "ميلك شيك",
+            "name": "ميلك شيك فراولة",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "mo1",
+            "cat": "موخيتو",
+            "name": "كوستا",
+            "price": 60,
+            "stock": 50
+      },
+      {
+            "id": "mo2",
+            "cat": "موخيتو",
+            "name": "فروت سلاد",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "mo3",
+            "cat": "موخيتو",
+            "name": "فواكه بالايس كريم",
+            "price": 100,
+            "stock": 50
+      },
+      {
+            "id": "mo4",
+            "cat": "موخيتو",
+            "name": "فلوريدا كوكتيل",
+            "price": 90,
+            "stock": 50
+      },
+      {
+            "id": "mo5",
+            "cat": "موخيتو",
+            "name": "صن رايز",
+            "price": 70,
+            "stock": 50
+      },
+      {
+            "id": "mo6",
+            "cat": "موخيتو",
+            "name": "موهيتو",
+            "price": 60,
+            "stock": 50
+      },
+      {
+            "id": "mo7",
+            "cat": "موخيتو",
+            "name": "بينا كولادا",
+            "price": 60,
+            "stock": 50
+      },
+      {
+            "id": "mo8",
+            "cat": "موخيتو",
+            "name": "صن شاين",
+            "price": 60,
+            "stock": 50
+      },
+      {
+            "id": "sm1",
+            "cat": "سموزي",
+            "name": "بطيخ - 4 فروت",
+            "price": 70,
+            "stock": 50
+      },
+      {
+            "id": "sm2",
+            "cat": "سموزي",
+            "name": "جوافة - فراولة - برتقال",
+            "price": 70,
+            "stock": 50
+      },
+      {
+            "id": "sm3",
+            "cat": "سموزي",
+            "name": "ليمون - ليمون نعناع",
+            "price": 70,
+            "stock": 50
+      },
+      {
+            "id": "sm4",
+            "cat": "سموزي",
+            "name": "مانجو",
+            "price": 75,
+            "stock": 50
+      },
+      {
+            "id": "sm5",
+            "cat": "سموزي",
+            "name": "بلوبيري",
+            "price": 70,
+            "stock": 50
+      },
+      {
+            "id": "fr1",
+            "cat": "فرابيه",
+            "name": "آيس فرابيه",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "fr2",
+            "cat": "فرابيه",
+            "name": "موكا فرابيه",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "fr3",
+            "cat": "فرابيه",
+            "name": "آيس كوفي",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "fr4",
+            "cat": "فرابيه",
+            "name": "آيس لاتيه",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "fr5",
+            "cat": "فرابيه",
+            "name": "آيس فرابتشينو",
+            "price": 80,
+            "stock": 50
+      },
+      {
+            "id": "sd1",
+            "cat": "مشروبات غازية",
+            "name": "بيبسي - كولا - فانتا",
+            "price": 30,
+            "stock": 50
+      },
+      {
+            "id": "sd2",
+            "cat": "مشروبات غازية",
+            "name": "شويبس",
+            "price": 35,
+            "stock": 50
+      },
+      {
+            "id": "sd3",
+            "cat": "مشروبات غازية",
+            "name": "بريل - فيروز",
+            "price": 35,
+            "stock": 50
+      },
+      {
+            "id": "sd4",
+            "cat": "مشروبات غازية",
+            "name": "مياه صغيرة",
+            "price": 15,
+            "stock": 50
+      },
+      {
+            "id": "sd5",
+            "cat": "مشروبات غازية",
+            "name": "مياه كبيرة",
+            "price": 20,
+            "stock": 50
+      },
+      {
+            "id": "sd6",
+            "cat": "مشروبات غازية",
+            "name": "ريدبول",
+            "price": 75,
+            "stock": 50
+      },
+      {
+            "id": "sd7",
+            "cat": "مشروبات غازية",
+            "name": "ستنج",
+            "price": 25,
+            "stock": 50
+      },
+      {
+            "id": "sh1",
+            "cat": "شيشة",
+            "name": "سلوم",
+            "price": 35,
+            "stock": 50
+      },
+      {
+            "id": "sh2",
+            "cat": "شيشة",
+            "name": "قص",
+            "price": 35,
+            "stock": 50
+      },
+      {
+            "id": "sh3",
+            "cat": "شيشة",
+            "name": "فواكه فاخر",
+            "price": 100,
+            "stock": 50
+      },
+      {
+            "id": "sh4",
+            "cat": "شيشة",
+            "name": "مكسات فاخر",
+            "price": 120,
+            "stock": 50
+      }
+];
+
+    function getAllItems() {
+      const base = MENU.map(m => Object.assign({}, m, { stock: state.stockMap && state.stockMap[m.id] !== undefined ? Number(state.stockMap[m.id]) : Number(m.stock || 0) }));
+      const extra = (state.customItems || []).map(m => Object.assign({}, m, { stock: state.stockMap && state.stockMap[m.id] !== undefined ? Number(state.stockMap[m.id]) : Number(m.stock || 0) }));
+      return base.concat(extra);
+    }
+    function setItemStock(id, val) {
+      const num = Math.max(0, Number(val || 0));
+      if (!state.stockMap) state.stockMap = {};
+      state.stockMap[id] = num;
+      saveState();
+      renderMenu();
+      renderItemsTable();
+    }
+    function adjustItemStock(id, delta) {
+      const item = getAllItems().find(x => x.id === id);
+      if (!item) return;
+      setItemStock(id, Number(item.stock || 0) + Number(delta));
+    }
+    function addCustomItem() {
+      const name = (document.getElementById("newItemName").value || "").trim();
+      const cat = (document.getElementById("newItemCat").value || "أخرى").trim();
+      const price = Number(document.getElementById("newItemPrice").value || 0);
+      const stock = Math.max(0, Number(document.getElementById("newItemStock").value || 0));
+      if (!name || price <= 0) return showToast("أدخل اسم الصنف وسعر صحيح.");
+      const id = "custom_" + uuid().slice(0, 8);
+      if (!state.customItems) state.customItems = [];
+      state.customItems.push({ id, cat, name, price, stock });
+      if (!state.stockMap) state.stockMap = {};
+      state.stockMap[id] = stock;
+      document.getElementById("newItemName").value = "";
+      document.getElementById("newItemPrice").value = "";
+      document.getElementById("newItemStock").value = "50";
+      saveState(); renderCats(); renderMenu(); renderItemsTable();
+    }
+
+    
+    let __toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toastBox");
+      if (!el) return;
+      const t = String(msg || "").trim(); if (!t) return; el.textContent = t;
+      el.classList.add("show");
+      clearTimeout(__toastTimer);
+      __toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+    window.alert = function(msg) { showToast(msg); };
+    
+    
+    // Safe fallback for any unhandled promise rejection
+    window.addEventListener("unhandledrejection", function(ev) {
+      ev.preventDefault();
+      if (typeof showToast === "function") showToast("تنبيه: تعذر إتمام المزامنة حاليًا، البيانات محفوظة محليًا.");
+    });
+    // Safe print wrapper
+    const __origPrint = window.print.bind(window);
+    window.print = function() {
+      try { __origPrint(); } catch (e) { showToast("الطباعة غير متاحة في هذا الوضع."); }
+    };
+
+    const STORAGE_KEY = "costa_pos_2027_state";
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(16).slice(2));
+    const defaultState = () => ({ resetEpoch: 1, invoiceCounter: 0, invoices: [], expenses: [], workers: [], closings: [], outbox: [], stockMap: {}, customItems: [], supabase: { url: "", key: "" } });
+    let state = (() => { try { return Object.assign(defaultState(), JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}")); } catch { return defaultState(); } })();
+    let cart = [], activeCat = "الكل", sbClient = null;
+    const formatInvNum = n => "INV-" + String(n).padStart(4, "0");
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); updateMeta(); }
+    function updateMeta() {
+      document.getElementById("headerMeta").textContent = `إصدار 2027 • اورلاندو 1 • دورة #${state.resetEpoch}`;
+      const pending = state.outbox.filter(x => x.status !== "synced").length;
+      if (document.getElementById("outboxText")) document.getElementById("outboxText").textContent = `معلق: ${pending}`;
+      if (document.getElementById("nextInvText")) document.getElementById("nextInvText").textContent = `التالي: ${formatInvNum(state.invoiceCounter + 1)}`;
+    }
+    function enqueue(table, row) {
+      if (!Array.isArray(state.outbox)) state.outbox = [];
+      const rowKey = `${table}:${row && row.id ? row.id : ""}`;
+      const existing = state.outbox.find(x => x.status === "pending" && `${x.table}:${x.row && x.row.id ? x.row.id : ""}` === rowKey);
+      if (existing) {
+        existing.row = row;
+        existing.updated_at = new Date().toISOString();
+        return;
+      }
+      state.outbox.push({ id: uuid(), table, row, status: "pending", attempts: 0, updated_at: new Date().toISOString() });
+    }
+    function openTab(tab) {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      ["pos", "invoices", "closing", "workers", "items", "settings"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab));
+      const filterBars = document.getElementById("posFilterBars");
+      if (filterBars) filterBars.classList.toggle("hidden", tab !== "pos");
+      if (tab === "invoices") renderInvoices();
+      if (tab === "closing") { populateWorkerSelect(); renderClosing(); }
+      if (tab === "workers") renderWorkers();
+      if (tab === "items") renderItemsTable();
+    }
+    function focusCart() { openTab("pos"); document.getElementById("cartCard").scrollIntoView({ behavior: "smooth" }); }
+    function renderCats() {
+      const all = getAllItems();
+      const cats = ["الكل", ...new Set(all.map(m => m.cat))];
+      document.getElementById("catsBar").innerHTML = cats.map(c => `<button class="pill-cat ${c===activeCat?'active':''}" onclick="setCat('${c}')">${c}</button>`).join("");
+    }
+    function setCat(c) { activeCat = c; renderCats(); renderMenu(); }
+    function renderMenu() {
+      const q = (document.getElementById("searchInput").value || "").trim();
+      const all = getAllItems();
+      const list = all.filter(m => (activeCat === "الكل" || m.cat === activeCat) && (!q || m.name.includes(q) || m.cat.includes(q)));
+      document.getElementById("menuGrid").innerHTML = list.map(m => `
+        <div class="item-card">
+          <div>
+            <div class="item-cat">${m.cat}</div>
+            <div class="item-name">${m.name}</div>
+            <div class="item-stock">المتاح: ${m.stock}</div>
+          </div>
+          <div class="item-bottom">
+            <button class="add-btn" onclick="addToCart('${m.id}')" ${m.stock <= 0 ? 'style="opacity:.55"' : ''}>+ إضافة</button>
+            <span class="item-price">${m.price.toFixed(2)} ج.م</span>
+          </div>
+        </div>
+      `).join("");
+    }
+    function renderItemsTable() {
+      const all = getAllItems();
+      document.getElementById("itemsBody").innerHTML = all.map(m => `
+        <tr>
+          <td>${m.cat}</td>
+          <td><strong>${m.name}</strong></td>
+          <td>${m.price.toFixed(2)} ج.م</td>
+          <td>
+            <div class="row" style="gap:4px;flex-wrap:nowrap;">
+              <button class="btn btn-ghost" style="padding:3px 8px;" onclick="adjustItemStock('${m.id}',-1)">-</button>
+              <input type="number" min="0" value="${m.stock}" style="width:72px;padding:4px 6px;text-align:center;" onchange="setItemStock('${m.id}',this.value)" />
+              <button class="btn btn-ghost" style="padding:3px 8px;" onclick="adjustItemStock('${m.id}',1)">+</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+    function addToCart(id) { const m = getAllItems().find(x => x.id === id); if (!m) return; const f = cart.find(x => x.id === id); if (f) f.qty++; else cart.push({ id: m.id, name: m.name, price: m.price, qty: 1 }); renderCart(); }
+    function clearCart() { cart = []; renderCart(); }
+    function changeQty(id, d) { const f = cart.find(x => x.id === id); if (!f) return; f.qty += d; if (f.qty <= 0) cart = cart.filter(x => x.id !== id); renderCart(); }
+    function renderCart() {
+      document.getElementById("cartBadge").textContent = cart.reduce((s, x) => s + x.qty, 0);
+      const el = document.getElementById("cartList");
+      if (!cart.length) { el.innerHTML = `<p style="color:var(--muted);text-align:center;">السلة فارغة</p>`; document.getElementById("cartTotal").textContent = "0.00 ج.م"; return; }
+      el.innerHTML = cart.map(x => `<div class="row-between" style="padding:6px 0;border-bottom:1px dashed var(--border);"><div><strong>${x.name}</strong><br><small>${x.price} × ${x.qty}</small></div><div class="row"><button class="btn btn-ghost" style="padding:2px 8px;" onclick="changeQty('${x.id}',-1)">-</button><button class="btn btn-ghost" style="padding:2px 8px;" onclick="changeQty('${x.id}',1)">+</button></div></div>`).join("");
+      const sub = cart.reduce((s, x) => s + x.price * x.qty, 0);
+      const disc = Math.max(0, Number(document.getElementById("discountInput").value || 0));
+      document.getElementById("cartTotal").textContent = Math.max(0, sub - disc).toFixed(2) + " ج.م";
+    }
+    function checkoutInvoice() {
+      if (!cart.length) return showToast("أضف أصنافًا أولًا.");
+      state.invoiceCounter++;
+      const sub = cart.reduce((s, x) => s + x.price * x.qty, 0);
+      const disc = Math.max(0, Number(document.getElementById("discountInput").value || 0));
+      const inv = { id: `${getDeviceId()}_e${state.resetEpoch}_${uuid()}`, reset_epoch: state.resetEpoch, cycle_seq: state.invoiceCounter, device_id: getDeviceId(), invoice_number: formatInvNum(state.invoiceCounter), business_date: document.getElementById("businessDate").value || todayStr(), payment_method: document.getElementById("paymentMethod").value, subtotal: sub, discount: disc, total: Math.max(0, sub - disc), items: JSON.parse(JSON.stringify(cart)), synced: false, created_at: new Date().toISOString() };
+      state.invoices.unshift(inv);
+      inv.items.forEach(x => { adjustItemStock(x.id, -Number(x.qty || 0)); }); enqueue("invoices", inv); enqueue("app_state", { id: "costa_pos", reset_epoch: state.resetEpoch, invoice_counter: state.invoiceCounter, updated_at: new Date().toISOString() });
+      cart = []; document.getElementById("discountInput").value = 0; renderCart(); saveState(); syncAll(true); showToast(`تم حفظ الفاتورة ${inv.invoice_number}`);
+    }
+    function normalizeInvQuery(str) {
+      const arDigits = "٠١٢٣٤٥٦٧٨٩";
+      const faDigits = "۰۱۲۳۴۵۶۷۸۹";
+      let s = String(str || "").toLowerCase().trim();
+      for (let i = 0; i < 10; i++) {
+        s = s.replace(new RegExp(arDigits[i], "g"), String(i));
+        s = s.replace(new RegExp(faDigits[i], "g"), String(i));
+      }
+      return s;
+    }
+
+    function renderInvoices() {
+      const df = document.getElementById("invoiceDateFilter").value;
+      const rawQ = document.getElementById("invoiceSearch")?.value || "";
+      const q = normalizeInvQuery(rawQ);
+      const qDigits = q.replace(/[^0-9]/g, "");
+
+      const rows = (state.invoices || []).filter(i => {
+        if (i.reset_epoch !== state.resetEpoch) return false;
+        if (df && i.business_date !== df) return false;
+        if (q) {
+          const invNorm = normalizeInvQuery(i.invoice_number || "");
+          const invNumOnly = String(Number(invNorm.replace(/[^0-9]/g, "") || -1));
+          const qNumOnly = qDigits ? String(Number(qDigits)) : "";
+          const payAr = i.payment_method === "cash" ? "كاش نقدي" : "محفظة";
+          const itemsText = normalizeInvQuery((i.items || []).map(x => x.name).join(" "));
+          const hay = `${invNorm} ${i.business_date || ""} ${i.payment_method || ""} ${payAr} ${itemsText}`;
+
+          const matchText = hay.includes(q);
+          const matchDigits = qDigits && (invNorm.includes(qDigits) || (qNumOnly && invNumOnly === qNumOnly));
+          if (!matchText && !matchDigits) return false;
+        }
+        return true;
+      });
+
+      const sumTotal = rows.reduce((s, i) => s + Number(i.total || 0), 0);
+      const sumEl = document.getElementById("invoicesSummary");
+      if (sumEl) sumEl.textContent = `عدد الفواتير: ${rows.length} • إجماليها: ${sumTotal.toFixed(2)} ج.م`;
+
+      const container = document.getElementById("invoicesCards");
+      if (!rows.length) {
+        container.innerHTML = `<p style="color:var(--muted);text-align:center;grid-column:1/-1;">لا توجد فواتير مطابقة</p>`;
+        return;
+      }
+
+      container.innerHTML = rows.map(i => {
+        const payLabel = i.payment_method === "cash" ? "كاش" : "محفظة";
+        const timeStr = i.created_at ? new Date(i.created_at).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) : "";
+        const itemsHtml = (i.items || []).map(x => `<div class="row-between"><span>${x.name} × ${x.qty}</span><strong>${(Number(x.price)*Number(x.qty)).toFixed(2)}</strong></div>`).join("");
+        return `
+          <div class="inv-card">
+            <div class="inv-head">
+              <div>
+                <div class="inv-num">${i.invoice_number}</div>
+                <div class="inv-meta">${i.business_date}${timeStr ? " • " + timeStr : ""}</div>
+              </div>
+              <div class="row" style="gap:4px;">
+                <span class="btn btn-ghost" style="padding:3px 9px;font-size:.78rem;cursor:default;">${payLabel}</span>
+                <span class="btn btn-ghost" style="padding:3px 9px;font-size:.78rem;cursor:default;">${i.synced ? "مؤكد" : "معلق"}</span>
+              </div>
+            </div>
+            <div class="inv-items">${itemsHtml}</div>
+            ${Number(i.discount || 0) > 0 ? `<div class="inv-meta">خصم: ${Number(i.discount).toFixed(2)} ج.م</div>` : ""}
+            <div class="inv-foot">
+              <span class="inv-total">${Number(i.total).toFixed(2)} ج.م</span>
+              <div class="row" style="gap:6px;">
+                <button class="btn btn-primary" style="padding:5px 10px;font-size:.8rem;" onclick="openInvoiceModal('${i.id}')">عرض / طباعة</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openInvoiceModal(id) {
+      const i = (state.invoices || []).find(x => x.id === id);
+      if (!i) return;
+      const payLabel = i.payment_method === "cash" ? "كاش (الدرج)" : "محفظة إلكترونية";
+      const itemsRows = (i.items || []).map(x => `<tr><td>${x.name}</td><td>${x.qty}</td><td>${Number(x.price).toFixed(2)}</td><td>${(Number(x.price)*Number(x.qty)).toFixed(2)}</td></tr>`).join("");
+      document.getElementById("invoiceModalContent").innerHTML = `
+        <div class="row-between" style="margin-bottom:8px;">
+          <h3 style="margin:0;">فاتورة ${i.invoice_number}</h3>
+          <button class="btn btn-ghost" onclick="closeInvoiceModal()">✕</button>
+        </div>
+        <div class="inv-meta" style="margin-bottom:10px;">التاريخ: ${i.business_date} • الدفع: ${payLabel}</div>
+        <table style="margin-bottom:10px;">
+          <thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
+          <tbody>${itemsRows}</tbody>
+        </table>
+        <div class="row-between" style="margin-bottom:4px;"><span>المجموع الفرعي</span><strong>${Number(i.subtotal || i.total).toFixed(2)} ج.م</strong></div>
+        <div class="row-between" style="margin-bottom:6px;"><span>الخصم</span><strong>${Number(i.discount || 0).toFixed(2)} ج.م</strong></div>
+        <div class="row-between" style="font-size:1.1rem;font-weight:900;margin-bottom:12px;"><span>الإجمالي النهائي</span><span>${Number(i.total).toFixed(2)} ج.م</span></div>
+        <div class="row no-print">
+          <button class="btn btn-primary" style="flex:1;" onclick="window.print()">طباعة الفاتورة</button>
+          <button class="btn btn-ghost" onclick="closeInvoiceModal()">إغلاق</button>
+        </div>
+      `;
+      document.getElementById("invoiceModal").classList.remove("hidden");
+    }
+
+    function closeInvoiceModal() {
+      document.getElementById("invoiceModal").classList.add("hidden");
+    }
+    function daysWorked(s, a = 0) { return !s ? 0 : Math.max(0, Math.floor((new Date(todayStr()) - new Date(s)) / 86400000) + 1 - Number(a || 0)); }
+    function addWorker() {
+      const nameEl = document.getElementById("wName");
+      const roleEl = document.getElementById("wRole");
+      const startEl = document.getElementById("wStart");
+      const rateEl = document.getElementById("wRate");
+      const name = (nameEl.value || "").trim();
+      const start_date = (startEl.value || "").trim();
+      if (!name) { showToast("أدخل اسم العامل."); nameEl.focus(); return; }
+      if (!start_date) { showToast("أدخل تاريخ بدء العمل."); startEl.focus(); return; }
+      const w = {
+        id: uuid(),
+        reset_epoch: state.resetEpoch,
+        name,
+        role: (roleEl.value || "").trim() || "عامل",
+        start_date,
+        daily_rate: Math.max(0, Number(rateEl.value || 0)),
+        absent_days: 0,
+        updated_at: new Date().toISOString()
+      };
+      if (!Array.isArray(state.workers)) state.workers = [];
+      state.workers.push(w);
+      enqueue("workers", w);
+      saveState();
+      renderWorkers();
+      populateWorkerSelect();
+      nameEl.value = "";
+      roleEl.value = "";
+      rateEl.value = "0";
+      const msg = document.getElementById("workerMsg");
+      if (msg) { msg.textContent = `تم إضافة العامل: ${name}`; msg.style.color = "#15803d"; }
+      syncAll(true);
+    }
+    function addAbsent(id) { const w = state.workers.find(x => x.id === id); if (!w) return; w.absent_days = Number(w.absent_days || 0) + 1; enqueue("workers", w); saveState(); renderWorkers(); syncAll(true); }
+    function deleteWorker(id) {
+      if (!confirm("حذف بيانات هذا العامل؟")) return;
+      state.workers = (state.workers || []).filter(w => w.id !== id);
+      saveState(); renderWorkers(); populateWorkerSelect();
+    }
+    function renderWorkers() {
+      const list = state.workers || [];
+      document.getElementById("workersBody").innerHTML = list.map(w => {
+        const wd = (state.expenses || []).filter(e => e.entry_type === "salary" && e.worker_id === w.id).reduce((s, e) => s + Number(e.amount), 0);
+        return `<tr><td><strong>${w.name}</strong></td><td>${w.role || "-"}</td><td>${w.start_date}</td><td><strong>${daysWorked(w.start_date, w.absent_days)} يوم</strong></td><td>${w.absent_days || 0}</td><td>${wd.toFixed(2)} ج.م</td><td><div class="row" style="gap:4px;flex-wrap:nowrap;"><button class="btn btn-ghost" style="padding:4px 8px;" onclick="addAbsent('${w.id}')">+ غياب</button><button class="btn btn-ghost" style="padding:4px 8px;color:var(--danger);" onclick="deleteWorker('${w.id}')">حذف</button></div></td></tr>`;
+      }).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">لا يوجد عمال</td></tr>`;
+    }
+    function populateWorkerSelect() { document.getElementById("salWorkerSelect").innerHTML = `<option value="">اختر عاملًا...</option>` + state.workers.map(w => `<option value="${w.id}">${w.name}</option>`).join(""); }
+    function addExpenseOrSalary(type) {
+      const business_date = document.getElementById("businessDate").value || todayStr();
+      let worker_id = null, title = "", amount = 0, notes = "";
+      if (type === "expense") {
+        const titleEl = document.getElementById("expTitle");
+        const amountEl = document.getElementById("expAmount");
+        title = titleEl.value.trim();
+        amount = Number(amountEl.value || 0);
+        if (!title || amount <= 0) return showToast("أدخل بيان مصروف الشغل والمبلغ.");
+        titleEl.value = "";
+        amountEl.value = "";
+        titleEl.focus();
+      } else {
+        const workerEl = document.getElementById("salWorkerSelect");
+        const amountEl = document.getElementById("salAmount");
+        const notesEl = document.getElementById("salNotes");
+        worker_id = workerEl.value;
+        const w = state.workers.find(x => x.id === worker_id);
+        title = w ? `مرتب/سلفة - ${w.name}` : "مرتب";
+        amount = Number(amountEl.value || 0);
+        notes = notesEl.value.trim();
+        if (!worker_id || amount <= 0) return showToast("اختر العامل والمبلغ.");
+        amountEl.value = "";
+        notesEl.value = "";
+      }
+      const e = { id: uuid(), reset_epoch: state.resetEpoch, business_date, entry_type: type, worker_id, title, amount, notes, created_at: new Date().toISOString() };
+      state.expenses.unshift(e); enqueue("expenses_salaries", e); saveState(); renderClosing(); syncAll(true);
+    }
+    function deleteExpense(id) { state.expenses = state.expenses.filter(e => e.id !== id); saveState(); renderClosing(); }
+    function computeDay(d) {
+      const invs = state.invoices.filter(i => i.reset_epoch === state.resetEpoch && i.business_date === d);
+      const cash = invs.filter(i => i.payment_method === "cash").reduce((s, i) => s + Number(i.total), 0);
+      const wallet = invs.filter(i => i.payment_method === "wallet").reduce((s, i) => s + Number(i.total), 0);
+      const exps = state.expenses.filter(e => e.reset_epoch === state.resetEpoch && e.business_date === d);
+      const expenses_total = exps.filter(e => e.entry_type === "expense").reduce((s, e) => s + Number(e.amount), 0);
+      const salaries_total = exps.filter(e => e.entry_type === "salary").reduce((s, e) => s + Number(e.amount), 0);
+      return { cash, wallet, total: cash + wallet, expenses_total, salaries_total, net_cash: cash - expenses_total - salaries_total, net_profit: (cash + wallet) - expenses_total - salaries_total, exps };
+    }
+    function renderClosing() {
+      const d = document.getElementById("businessDate").value || todayStr(), m = computeDay(d);
+      document.getElementById("closingKpis").innerHTML = `
+        <div class="kpi"><small>كاش</small><strong style="color:var(--cash)">${m.cash.toFixed(2)} ج.م</strong></div>
+        <div class="kpi"><small>محفظة</small><strong style="color:var(--wallet)">${m.wallet.toFixed(2)} ج.م</strong></div>
+        <div class="kpi"><small>مصاريف شغل (كاش)</small><strong style="color:var(--danger)">${m.expenses_total.toFixed(2)} ج.م</strong></div>
+        <div class="kpi"><small>مرتبات (كاش)</small><strong style="color:var(--danger)">${m.salaries_total.toFixed(2)} ج.م</strong></div>
+        <div class="kpi"><small>صافي الدرج</small><strong>${m.net_cash.toFixed(2)} ج.م</strong></div>
+        <div class="kpi"><small>صافي الربح</small><strong>${m.net_profit.toFixed(2)} ج.م</strong></div>`;
+      document.getElementById("expBody").innerHTML = m.exps.map(e => { const w = state.workers.find(x => x.id === e.worker_id); return `<tr><td>${e.entry_type==="salary"?"مرتب/سلفة":"مصروف شغل"}</td><td>${e.title}</td><td>${w?w.start_date:"-"}</td><td>${w?daysWorked(w.start_date,w.absent_days)+" يوم":"-"}</td><td>${Number(e.amount).toFixed(2)} ج.م</td><td><button class="btn btn-ghost" onclick="deleteExpense('${e.id}')">حذف</button></td></tr>`; }).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا يوجد</td></tr>`;
+      const cls = state.closings.filter(c => c.reset_epoch === state.resetEpoch);
+      document.getElementById("closingsBody").innerHTML = cls.map(c => `<tr><td>${c.business_date}</td><td>${c.cash_revenue}</td><td>${c.wallet_revenue}</td><td>${c.total_revenue}</td><td>${c.expenses_total}</td><td>${c.salaries_total}</td><td><strong>${c.net_cash}</strong></td><td><strong>${c.net_profit}</strong></td></tr>`).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">لا يوجد</td></tr>`;
+    }
+    function saveDailyClosing() {
+      const d = document.getElementById("businessDate").value || todayStr(), m = computeDay(d);
+      const c = { id: uuid(), reset_epoch: state.resetEpoch, business_date: d, cash_revenue: m.cash, wallet_revenue: m.wallet, total_revenue: m.total, expenses_total: m.expenses_total, salaries_total: m.salaries_total, net_cash: m.net_cash, net_profit: m.net_profit, closed_at: new Date().toISOString() };
+      state.closings = state.closings.filter(x => !(x.reset_epoch === state.resetEpoch && x.business_date === d));
+      state.closings.unshift(c);
+      state.invoiceCounter = 0;
+      enqueue("daily_closings", c);
+      enqueue("pos_state", { id: "costa_pos", reset_epoch: state.resetEpoch, invoice_counter: state.invoiceCounter, updated_at: new Date().toISOString() });
+      saveState();
+      updateMeta();
+      renderClosing();
+      syncAll(true);
+      showToast("تم حفظ التقفيل وبدء الفواتير من INV-0001");
+    }
+    function exportExcel() { if (typeof XLSX === 'undefined') return showToast('مكتبة الإكسيل تحتاج اتصال إنترنت للتصدير، باقي التطبيق يعمل أوفلاين.');
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.closings.filter(c => c.reset_epoch === state.resetEpoch)), "التقفيل");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.expenses.filter(e => e.reset_epoch === state.resetEpoch)), "المصاريف");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.workers), "العمال");
+      XLSX.writeFile(wb, `Costa_POS_2027_${todayStr()}.xlsx`);
+    }
+    function initSupabase() {
+      document.getElementById("sbUrl").value = state.supabase.url || "";
+      document.getElementById("sbKey").value = state.supabase.key || "";
+      if (state.supabase.url && state.supabase.key && window.supabase) sbClient = window.supabase.createClient(state.supabase.url, state.supabase.key);
+    }
+    function saveSupabaseConfig() { state.supabase.url = document.getElementById("sbUrl").value.trim(); state.supabase.key = document.getElementById("sbKey").value.trim(); saveState(); initSupabase(); syncAll(); }
+    let __syncing = false;
+    function getDeviceId() {
+      let id = localStorage.getItem("costa_pos_device_id");
+      if (!id) { id = "dev_" + Math.random().toString(36).slice(2, 10); localStorage.setItem("costa_pos_device_id", id); }
+      return id;
+    }
+    async function syncAll(silent = false) {
+      const el = document.getElementById("syncStatusText");
+      if (!sbClient) { if (el) el.textContent = "الوضع: محلي فقط"; return; }
+      if (__syncing) return;
+      __syncing = true;
+      if (el) el.textContent = "جاري المزامنة...";
+      try {
+        const pending = (state.outbox || []).filter(item => item.status !== "synced");
+        for (const item of pending) {
+          const payload = Object.assign({ device_id: getDeviceId() }, item.row || {});
+          delete payload.synced;
+          const req = sbClient.from(item.table).upsert(payload, { onConflict: "id" });
+          const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة المزامنة")), 12000));
+          const { error } = await Promise.race([req, timeout]);
+          if (error) {
+            item.attempts = (item.attempts || 0) + 1;
+            item.last_error = error.message || "sync error";
+            throw error;
+          }
+          item.status = "synced";
+          item.last_error = null;
+          if (item.table === "invoices") {
+            const inv = (state.invoices || []).find(x => x.id === item.row.id);
+            if (inv) inv.synced = true;
+          }
+        }
+        // Prune old synced entries keeping latest 200 to prevent local bloat
+        const synced = (state.outbox || []).filter(x => x.status === "synced");
+        const unsynced = (state.outbox || []).filter(x => x.status !== "synced");
+        state.outbox = unsynced.concat(synced.slice(-200));
+        saveState();
+        if (el) el.textContent = "الوضع: متزامن ✓";
+        renderInvoices();
+      } catch (e) {
+        saveState();
+        if (el) el.textContent = "معلق (سيُعاد المحاولة)";
+        if (!silent) showToast("البيانات محفوظة محليًا؛ ستُزامن تلقائيًا عند استقرار الشبكة.");
+      } finally {
+        __syncing = false;
+      }
+    }
+    function factoryReset() {
+      if (!confirm("تأكيد التصفير الكامل والبدء من INV-0001؟")) return;
+      const keepWorkers = document.getElementById("keepWorkersOnReset").checked, sb = state.supabase, nextEpoch = Number(state.resetEpoch || 1) + 1;
+      const workers = keepWorkers ? state.workers.map(w => Object.assign({}, w, { reset_epoch: nextEpoch })) : [];
+      const oldStock = state.stockMap || {}, oldCustom = state.customItems || []; state = defaultState(); state.resetEpoch = nextEpoch; state.invoiceCounter = 0; state.supabase = sb; state.workers = workers; state.stockMap = oldStock; state.customItems = oldCustom;
+      enqueue("app_state", { id: "costa_pos", reset_epoch: nextEpoch, invoice_counter: 0, updated_at: new Date().toISOString() });
+      saveState(); renderMenu(); renderCart(); renderInvoices(); renderClosing(); renderWorkers(); syncAll(true);
+    }
+    try { document.getElementById("businessDate").value = todayStr(); if (document.getElementById("wStart")) document.getElementById("wStart").value = todayStr();
+    initSupabase(); renderCats(); renderMenu(); renderCart(); updateMeta(); syncAll(true); } catch(err) { const box = document.getElementById("fatalErrorBox"); const txt = document.getElementById("fatalErrorText"); if (box && txt) { box.classList.remove("hidden"); txt.textContent = err.stack || err.message; } }
+  </script>
+</body>
+</html>
